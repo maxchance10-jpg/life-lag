@@ -1,0 +1,159 @@
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#5c6cff">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Life Lag</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f1220;
+      color: #eaeaff;
+      display: flex;
+      justify-content: center;
+      padding: 30px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 400px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    textarea, select, button {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      font-size: 14px;
+    }
+
+    textarea {
+      resize: none;
+      height: 60px;
+    }
+
+    button {
+      background: #5c6cff;
+      color: white;
+      cursor: pointer;
+    }
+
+    .entry {
+      background: #1a1d3a;
+      margin-top: 15px;
+      padding: 12px;
+      border-radius: 10px;
+    }
+
+    .locked {
+      opacity: 0.5;
+      font-style: italic;
+    }
+
+    .time {
+      font-size: 12px;
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <h1>Life Lag</h1>
+
+  <select id="mood">
+    <option value="">How do you feel?</option>
+    <option>Calm</option>
+    <option>Sad</option>
+    <option>Stressed</option>
+    <option>Angry</option>
+    <option>Happy</option>
+    <option>Lost</option>
+  </select>
+
+  <textarea id="note" placeholder="Optional note..."></textarea>
+
+  <button onclick="addEntry()">Log Feeling</button>
+
+  <div id="entries"></div>
+</div>
+
+<script>
+  const LAG_HOURS = 72;
+
+  function getEntries() {
+    return JSON.parse(localStorage.getItem("lifeLagEntries")) || [];
+  }
+
+  function saveEntries(entries) {
+    localStorage.setItem("lifeLagEntries", JSON.stringify(entries));
+  }
+
+  function addEntry() {
+    const mood = document.getElementById("mood").value;
+    const note = document.getElementById("note").value;
+
+    if (!mood) return alert("Pick a mood");
+
+    const now = Date.now();
+    const entry = {
+      mood,
+      note,
+      createdAt: now,
+      unlockAt: now + LAG_HOURS * 60 * 60 * 1000
+    };
+
+    const entries = getEntries();
+    entries.unshift(entry);
+    saveEntries(entries);
+
+    document.getElementById("note").value = "";
+    document.getElementById("mood").value = "";
+
+    renderEntries();
+  }
+
+  function renderEntries() {
+    const container = document.getElementById("entries");
+    container.innerHTML = "";
+
+    const now = Date.now();
+    const entries = getEntries();
+
+    entries.forEach(entry => {
+      const div = document.createElement("div");
+      div.className = "entry";
+
+      if (now < entry.unlockAt) {
+        div.classList.add("locked");
+        div.innerHTML = `
+          <div>Feeling is waiting…</div>
+          <div class="time">Unlocks later</div>
+        `;
+      } else {
+        div.innerHTML = `
+          <strong>${entry.mood}</strong>
+          <div>${entry.note || ""}</div>
+          <div class="time">From the past</div>
+        `;
+      }
+
+      container.appendChild(div);
+    });
+  }
+
+  renderEntries();
+</script>
+
+</body>
+</html>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("service-worker.js");
+}
